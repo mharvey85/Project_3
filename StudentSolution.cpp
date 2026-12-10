@@ -13,10 +13,10 @@ void solveProblems(WaterManager& manager)
     {
         int step = manager.getStepCount();
 
-        if (step < 15) 
+        if (step > 15 || step < 30) 
         {
-            // close check gate to allow pressure
-            ctrl->setOpening("CHK-1", 0.35);
+            // close check gate 1 to allow pressure
+            ctrl->setOpening("CHK-1", 0.85);
 
             // Open the resident turnouts 
             ctrl->setOpening("TO-1A", 0.55);
@@ -27,15 +27,30 @@ void solveProblems(WaterManager& manager)
             ctrl->closeGate("TO-2A");
             ctrl->closeGate("TO-2B");
             ctrl->closeGate("TO-3A");
-            ctrl->setOpening("CHK-2", 0.50);
+            ctrl->setOpening("CHK-2", 0.75);
         }
+        else if (step >= 30 || step < 45)
+        {
+            //opening check gate 2 more to flow into check gate 3
+            ctrl->setOpening("CHK-2", 0.85);
+            ctrl->setOpening("CHK-3", 0.55);
 
-		//maybe print each step
-        std::cout<<"Step: " <<step <<std::endl;
-        manager.printNetworkReport();
-		
+            //closing resident turnouts 1-A, 1-B, 1-C
+            ctrl->closeGate("TO-1A");
+            ctrl->closeGate("TO-1B");
+            ctrl->closeGate("TO-1C");
+
+            //opening lower gates
+            ctrl->setOpening("TO-2A", 0.55);
+            ctrl->setOpening("TO-2B", 0.50);
+
+        }
         //this moves the step forward
         manager.step();
+
+        if (step % 10){
+            ctrl->printGateStates();
+        }
     }
 }
 
