@@ -3,7 +3,6 @@
 #include <iostream>
 
 
-
 void solveProblems(WaterManager& manager)
 {
 	GateController* ctrl = manager.getController();
@@ -11,59 +10,84 @@ void solveProblems(WaterManager& manager)
 
     while (!manager.allResidentsSatisfied() && manager.hasStepsRemaining()) 
     {
-        int step = manager.getStepCount();
+        // list of all residents, in turnout order (1A, 1B, 1C, 2A, 2B, 3A)
+        std::vector<Resident*> residents = manager.getResidents();
 
-        if (step >= 15 && step <= 40) 
+        // section 1 is done when all three residents before CHK-1 are satisfied
+        bool section1_done = residents[0]->isSatisfied() &&
+                             residents[1]->isSatisfied() &&
+                             residents[2]->isSatisfied();
+
+        // section 2 is done when both residents before CHK-2 are satisfied
+        bool section2_done = residents[3]->isSatisfied() &&
+                             residents[4]->isSatisfied();
+
+        if (!section1_done) // section 1 still needs water
         {
-            // close check gate 1 to allow pressure
-            ctrl->setOpening("CHK-1", 0.75);
+            // keep check gate 1 low to build pressure for section 1
+            ctrl->setOpening("CHK-1", 0.30);
 
-            // Open the resident turnouts 
-            ctrl->setOpening("TO-1A", 0.45);
-            ctrl->setOpening("TO-1B", 0.50);
-            ctrl->setOpening("TO-1C", 0.55);
+            // open each section 1 turnout until its resident is satisfied
+            for (int i = 0; i <= 3; i++){                
+                std::string gateID = "TO-1" + std::string(1, static_cast<char>(65 + i));
+                
+                if (residents[i]->isSatisfied())
+                    ctrl->closeGate(gateID);
+                else
+                    ctrl->setOpening(gateID, 1.0);
 
-            // Keep downstream turnouts closed while pressure builds 
+            }
+
+            // keep downstream turnouts closed while pressure builds
             ctrl->closeGate("TO-2A");
             ctrl->closeGate("TO-2B");
             ctrl->closeGate("TO-3A");
-            ctrl->setOpening("CHK-2", 0.75);
+            ctrl->setOpening("CHK-2", 0.30);
         }
-        else if (step >= 35 && step <= 60)
+        else if (!section2_done) // section 1 done, section 2 still needs water
         {
-            //opening check gate 2 more to flow into check gate 3
-            ctrl->setOpening("CHK-2", 0.85);
-            ctrl->setOpening("CHK-3", 0.55);
-
-            //closing resident turnouts 1-A, 1-B, 1-C
+            // section 1 is done, so close its turnouts
             ctrl->closeGate("TO-1A");
             ctrl->closeGate("TO-1B");
             ctrl->closeGate("TO-1C");
 
-            //opening lower gates
-            ctrl->setOpening("TO-2A", 0.55);
-            ctrl->setOpening("TO-2B", 0.55);
+            // open check gate 1 so water flows into section 2
+            ctrl->setOpening("CHK-1", 1.0);
 
+            // open each section 2 turnout until its resident is satisfied
+            for (int i = 3; i <= 4; i++){                
+                std::string gateID = "TO-2" + std::string(1, static_cast<char>(65 + i-3));
+
+                if (residents[i]->isSatisfied())
+                    ctrl->closeGate(gateID);
+                else
+                    ctrl->setOpening(gateID, 1.0);
+            }
+
+            // keep check gate 2 low to build pressure for section 2
+            ctrl->setOpening("CHK-2", 0.30);
+            ctrl->closeGate("TO-3A");
         }
-        else
+        else // sections 1 and 2 done, section 3 still needs water
         {
-            //opening check gate 2 more to flow into check gate 3
-            ctrl->setOpening("CHK-2", 0.65);
-            ctrl->setOpening("CHK-3", 0.70);
-
-            //closing resident turnouts 1-A, 1-B, 1-C
+            // section 2 is done, so close its turnouts
             ctrl->closeGate("TO-2A");
             ctrl->closeGate("TO-2B");
 
-            //opening gate 3
-            ctrl->setOpening("TO-3A", 0.55);
+            // open both check gates so water reaches section 3
+            ctrl->setOpening("CHK-1", 1.0);
+            ctrl->setOpening("CHK-2", 1.0);
+
+            // open the last turnout
+            ctrl->setOpening("TO-3A", 1.0);
         }
+
         //this moves the step forward
         manager.step();
 
-        // if (step % 10){
+        // print the gate states every 10 steps
+        // if (manager.getStepCount() % 10 == 0){
         //     ctrl->printGateStates();
         // }
     }
 }
-
