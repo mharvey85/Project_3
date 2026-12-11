@@ -84,10 +84,5 @@ void solveProblems(WaterManager& manager)
 
         //this moves the step forward
         manager.step();
-
-        // print the gate states every 10 steps
-        // if (manager.getStepCount() % 10 == 0){
-        //     ctrl->printGateStates();
-        // }
     }
 }
